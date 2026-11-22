@@ -1,0 +1,24 @@
+# Raw and derived data (~290 MB) - rebuild with: python scripts/download_data.py
+data/raw/
+data/cleaned/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+*.egg-info/
+
+# Notebooks
+.ipynb_checkpoints/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Scratch
+*.log
+tmp/

@@ -1,0 +1,30 @@
+# DSA 4060XA - Project 37: Vehicle Recommender
+# Python 3.9+
+
+# Core data handling
+pandas>=2.0
+numpy>=1.24
+pyarrow>=14.0          # parquet I/O for the cleaned artefacts and cars.com catalogue
+
+# Modelling
+scikit-learn>=1.3      # TF-IDF, cosine similarity, TruncatedSVD
+scipy>=1.10            # sparse matrices
+
+# Visualisation
+matplotlib>=3.7
+seaborn>=0.12
+
+# Notebooks
+jupyterlab>=4.0
+notebook>=7.0
+ipykernel>=6.0
+nbformat>=5.9
+
+# Data acquisition / parsing
+pypdf>=3.17            # parses MAKE/MODEL value labels out of the NHTS codebook
+
+# Week 4 advanced model
+implicit>=0.7          # ALS for implicit feedback
+
+# Week 5 prototype
+streamlit>=1.30

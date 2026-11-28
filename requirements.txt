@@ -30,9 +30,12 @@ pypdf>=3.17            # parses MAKE/MODEL value labels out of the NHTS codebook
 # solve is a few lines and runs in seconds - see the note in src/mf.py.
 
 # Week 5 prototype and deliverables
-streamlit>=1.30        # app/app.py. app/demo.py is the same prototype with no
-                       # extra dependency, for environments where this cannot
-                       # be installed.
+streamlit>=1.50        # app/app.py, verified running on 1.50.0. The floor is
+                       # 1.50 because the app uses width="stretch"; earlier
+                       # versions need the deprecated use_container_width.
+                       # app/demo.py is the same prototype with no extra
+                       # dependency, for environments where this cannot be
+                       # installed.
 reportlab>=4.0         # only needed to regenerate project-report.pdf and
                        # docs/PRESENTATION.pdf from data/cleaned/. Both PDFs
                        # are committed, so a reader does not need this.

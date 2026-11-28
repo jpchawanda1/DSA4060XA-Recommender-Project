@@ -174,7 +174,7 @@ with left:
             attr = advisor.attribution(household, row.item_id)
             st.dataframe(
                 attr[["component", "meaning", "weight", "normalised_score", "share"]],
-                hide_index=True, use_container_width=True,
+                hide_index=True, width="stretch",
             )
             st.caption(
                 "The blend is a weighted sum of per-household normalised "
@@ -209,7 +209,7 @@ with right:
             "Measured on the 72,725 test households in notebook 07, not "
             "estimated from this one list."
         )
-        st.dataframe(cost, hide_index=True, use_container_width=True)
+        st.dataframe(cost, hide_index=True, width="stretch")
 
     st.subheader("What this is not")
     st.caption(

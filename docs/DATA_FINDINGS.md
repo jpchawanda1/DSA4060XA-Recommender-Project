@@ -194,6 +194,41 @@ not individual vehicles. Say that explicitly.
 **Join key:** normalised make + model (+ year where available). Expect partial coverage —
 NHTS includes nameplates discontinued before 2026.
 
+### 3.1 What the join actually produced (built in week 3)
+
+Implemented in `src/item_features.py` and reported in notebook 04. Recorded here because the
+coverage and the failure modes are data findings, not modelling choices.
+
+| Match level | Items | Share of items | Share of all ownership |
+| --- | --- | --- | --- |
+| exact normalised make+model | 453 | 58.1% | 63.1% |
+| one of the `/`-separated aliases | 136 | 17.4% | 18.3% |
+| curated crosswalk entry | 89 | 11.4% | 15.8% |
+| **nameplate level (the three above)** | **678** | **86.9%** | **97.2%** |
+| make-level median only | 47 | 6.0% | 1.6% |
+| NHTS label is not a nameplate | 55 | 7.1% | 1.2% |
+
+Three findings worth carrying into the report:
+
+1. **Automatic fuzzy matching had to be abandoned.** Substring matching inside a make
+   produced wrong joins — a miscoded `BMW / 750cc and over` motorcycle matched a car, and
+   `BMW / 1-Series` matched a five-listing group at $90,390. It was replaced by alias
+   splitting plus a hand-written 56-entry crosswalk, every entry a declared judgement
+   (`Ford / F-Series pickup` → `F-150`, `Toyota / Scion xB` → `Scion / xB`).
+2. **Raw listing price is the wrong feature; a within-year price ratio is the right one.**
+   The listings' median model year is 2026 and only 0.3% are pre-2000, so a per-nameplate
+   median price mostly measures *whether the nameplate is still sold new*. Dividing each
+   listing by the median price of its own model year gives a vintage-free price position.
+3. **Fuel economy must be matched on vintage and fuel class, not just on the nameplate.**
+   All-years median mpg for `Toyota / Camry` is 46, because the 2026 Camry is hybrid-only;
+   restricted to model year ≤ 2018 it is 30, which is what a 2017 household actually owns.
+   cars.com also sells hybrids as separate nameplates (`Camry Hybrid`), so hybrid items are
+   matched to the suffixed name first.
+
+**The price feature validates against NHTS externally.** The cars.com price index correlates
+with the median income of the households that own each vehicle — computed from the survey and
+never touching cars.com — at Spearman ρ = 0.37 (p ≈ 2e-22) on the nameplate-matched items.
+
 ---
 
 ## 4. Optional third dataset — OpinRank Edmunds reviews
@@ -228,6 +263,27 @@ alternative** — it demonstrates exactly the judgement the rubric rewards:
   survivors include `jt`, `rg`, `kg`, `CD`, `AB` and `GREAT CAR`, i.e. people typing anything
   into the name box. Keeping all names with ≤5 reviews gives 28,500 users over 596 items at
   **1.1 interactions per user**, so there is almost no co-occurrence and CF is meaningless.
+
+### 4.1 Outcome: tested as a content feature in week 3, and rejected
+
+The plan in notebook 01 was to use the review text as a content feature block. It was built
+(TF-IDF, 4,000 terms, `src/item_features.load_review_text`) and measured on the validation
+split in notebook 04 — and it does not work:
+
+| Content features | HitRate@10 | NDCG@10 | Coverage@10 |
+| --- | --- | --- | --- |
+| structured attributes only | 0.063 | 0.0332 | 98.5% |
+| review text only | 0.033 | 0.0138 | 55.6% |
+| attributes + 0.5 × text | 0.060 | 0.0321 | 98.8% |
+
+Two reasons, both measurable. Coverage: after alias matching, the reviews reach 57.8% of
+items (81% of ownership), so for the rest the text block is all zeros and item-to-item
+similarities are no longer comparable across the catalogue. Content: owner reviews are mostly
+about *ownership experience* — reliability, dealers, mileage — which barely separates a
+minivan from a sports car, while the structured blocks already carry the distinctions that do.
+
+The text is kept for explanations only ("owners of this model talk about …"), which is what it
+is actually good for and what week 5's prototype uses.
 
 ---
 

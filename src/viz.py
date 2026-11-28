@@ -150,8 +150,14 @@ def barh(ax, labels, values, color=None, title="", xlabel="",
 
 
 def bars(ax, labels, values, color=None, title="", ylabel="",
-         label_values=True, rotate=0):
-    """Vertical bars for a small number of short-named categories."""
+         label_values=True, rotate=0, pct=False):
+    """
+    Vertical bars for a small number of short-named categories.
+
+    `pct` formats both the labels and the axis as percentages. Without it,
+    `_fmt` renders anything below 1 to two decimal places, which turns a
+    column of small shares into a column of "0.00".
+    """
     x = np.arange(len(labels))
     col = color or SERIES[0]
     cols = [col] * len(labels) if isinstance(col, str) else col
@@ -162,10 +168,13 @@ def bars(ax, labels, values, color=None, title="", ylabel="",
     ax.set_title(title)
     ax.set_ylabel(ylabel)
     ax.grid(axis="x", visible=False)
+    if pct:
+        ax.yaxis.set_major_formatter(mpl.ticker.PercentFormatter(1.0))
     if label_values:
         span = max(values) if len(values) else 1
         for xi, v in zip(x, values):
-            ax.text(xi, v + span * 0.015, _fmt(v), ha="center", va="bottom",
+            txt = f"{v:.2%}" if pct else _fmt(v)
+            ax.text(xi, v + span * 0.015, txt, ha="center", va="bottom",
                     fontsize=9, color=INK_SECONDARY)
         ax.set_ylim(0, span * 1.14)
     return ax
@@ -204,6 +213,77 @@ def stacked_bars(ax, index_labels, series: dict, colors: dict | None = None,
         ax.yaxis.set_major_formatter(mpl.ticker.PercentFormatter(1.0))
     ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.22),
               ncol=min(len(names), 4))
+    return ax
+
+
+def grouped_bars(ax, index_labels, series: dict, colors: dict | None = None,
+                 title="", ylabel="", pct=False, label_values=False):
+    """
+    Side-by-side bars: one group per index label, one bar per series.
+
+    Used from week 3 on to compare models across a few categories (profile
+    size, income band). Grouped rather than stacked because the series are
+    alternatives to each other, not parts of a whole.
+    """
+    names = list(series.keys())
+    x = np.arange(len(index_labels))
+    width = 0.8 / max(len(names), 1)
+    for i, n in enumerate(names):
+        col = (colors or {}).get(n, SERIES[i % len(SERIES)])
+        offs = (i - (len(names) - 1) / 2) * width
+        vals = np.asarray(series[n], dtype=float)
+        ax.bar(x + offs, vals, width=width * 0.92, label=n, color=col,
+               edgecolor=SURFACE, linewidth=0.8)
+        if label_values:
+            for xi, v in zip(x + offs, vals):
+                ax.text(xi, v, f"{v:.1%}" if pct else _fmt(v), ha="center",
+                        va="bottom", fontsize=7.5, color=INK_MUTED, rotation=90)
+    ax.set_xticks(x)
+    ax.set_xticklabels(index_labels)
+    ax.set_title(title)
+    ax.set_ylabel(ylabel)
+    ax.grid(axis="x", visible=False)
+    if pct:
+        ax.yaxis.set_major_formatter(mpl.ticker.PercentFormatter(1.0))
+    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.14),
+              ncol=min(len(names), 4))
+    return ax
+
+
+def labelled_scatter(ax, x, y, labels=None, color=None, title="",
+                     xlabel="", ylabel="", size=38, annotate_all=True,
+                     pct_x=False, pct_y=False, stagger=True):
+    """
+    Scatter with direct point labels.
+
+    Two of the categorical colours fall below 3:1 contrast on this surface,
+    so points carry their own text rather than relying on a legend - the
+    "relief" rule from the module docstring.
+
+    `stagger` alternates each label above and below its point. On a model
+    frontier the points are sorted by the y axis, so neighbouring labels are
+    exactly the ones that collide; alternating separates them without any
+    hand-placed offsets.
+    """
+    x = np.asarray(x, dtype=float)
+    y = np.asarray(y, dtype=float)
+    cols = color if isinstance(color, (list, np.ndarray)) else (color or SERIES[0])
+    ax.scatter(x, y, s=size, c=cols, edgecolor=SURFACE, linewidth=0.8, zorder=3)
+    if labels is not None and annotate_all:
+        span_x = (x.max() - x.min()) or 1.0
+        span_y = (y.max() - y.min()) or 1.0
+        for i, (xi, yi, lb) in enumerate(zip(x, y, labels)):
+            dy = span_y * (0.022 if (not stagger or i % 2 == 0) else -0.045)
+            ax.annotate(str(lb), (xi, yi), fontsize=8.5, color=INK_SECONDARY,
+                        xytext=(xi + span_x * 0.014, yi + dy),
+                        textcoords="data")
+    ax.set_title(title)
+    ax.set_xlabel(xlabel)
+    ax.set_ylabel(ylabel)
+    if pct_x:
+        ax.xaxis.set_major_formatter(mpl.ticker.PercentFormatter(1.0))
+    if pct_y:
+        ax.yaxis.set_major_formatter(mpl.ticker.PercentFormatter(1.0))
     return ax
 
 

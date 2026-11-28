@@ -7,6 +7,9 @@ own. It is the reference every personalised model must beat, and it is a
 genuinely strong baseline in this domain because vehicle ownership is heavily
 concentrated in a handful of nameplates.
 
+`PopularityScorer` is the same ranking behind the `ScoreRecommender`
+interface, so week 4's hybrid can blend it with the personalised models.
+
 `SegmentedPopularity` is included as a second, stronger reference point. It
 is still not personalised in the collaborative sense - it conditions only on
 a single coarse household attribute - but it shows how much of the apparent
@@ -20,6 +23,7 @@ import numpy as np
 import pandas as pd
 
 from . import config as C
+from .scoring import ScoreRecommender
 
 
 class PopularityRecommender:
@@ -114,6 +118,43 @@ class SegmentedPopularity:
 
     def recommend_batch(self, user_ids, n: int = C.TOP_K) -> dict:
         return {u: self.recommend(u, n) for u in user_ids}
+
+
+class PopularityScorer(ScoreRecommender):
+    """
+    The same popularity ranking, exposed as a score vector so that week 4's
+    hybrid can use it as a component.
+
+    The score is log(1 + n_households), not the raw count: the counts span
+    four orders of magnitude, and in a blend the log keeps the head of the
+    distribution from flattening every other component to nothing. The
+    ranking is identical either way, so this changes nothing about the
+    baseline's own results in week 2.
+
+    Including popularity *inside* a hybrid is not a way of smuggling the
+    baseline back in. Week 3 measured exactly where the personalised models
+    fail - households with one vehicle in training - and for those a
+    popularity prior is the best available evidence. The blend weights are
+    chosen on validation, so if the prior is not pulling its weight it is
+    free to be given none.
+    """
+
+    def __init__(self, item_ids=None, seed: int = C.RANDOM_SEED):
+        self.fixed_item_ids = None if item_ids is None else np.asarray(item_ids)
+        self.seed = seed
+
+    def fit(self, train: pd.DataFrame,
+            user_col: str = "user_id", item_col: str = "item_id") -> "PopularityScorer":
+        self.item_ids = (np.sort(train[item_col].unique())
+                         if self.fixed_item_ids is None else self.fixed_item_ids)
+        counts = train.groupby(item_col)[user_col].nunique()
+        self.counts_ = counts.reindex(self.item_ids).fillna(0.0).to_numpy(dtype=np.float32)
+        self.scores_vector_ = np.log1p(self.counts_).astype(np.float32)
+        self.seen_ = train.groupby(user_col)[item_col].apply(set).to_dict()
+        return self
+
+    def _score_block(self, user_ids) -> np.ndarray:
+        return np.tile(self.scores_vector_, (len(user_ids), 1))
 
 
 class RandomRecommender:

@@ -8,25 +8,6 @@ synthetic users.
 
 ---
 
-## The problem this project had to solve first
-
-Project 37 asks for a recommender over cars. The obvious data sources all fail, because buying a
-car is a once-every-several-years event:
-
-| Source | Users | Items are cars | Car attributes | Verdict |
-| --- | --- | --- | --- | --- |
-| cars.com / CarGurus / Craigslist listings | ✗ none | ✓ | ✓ | catalogue only |
-| Edmunds / OpinRank reviews | ✗ name collisions | ✓ | text only | no usable user matrix |
-| Amazon Reviews "Automotive" | ✓ 8.0M | ✗ *parts* | ✓ | wrong items |
-| FINN.no Slates | ✓ 2.3M | ✓ listings | ✗ anonymised | no content features |
-
-The resolution is the **2017 National Household Travel Survey**, where each record is *one vehicle
-owned by one household*. The household is the user, the vehicle is the item, and ownership is the
-interaction — all real and observed. The full survey of ~15 candidate datasets, with measured
-numbers and the reason each was rejected, is in **[`docs/DATA_FINDINGS.md`](docs/DATA_FINDINGS.md)**.
-
----
-
 ## Problem definition
 
 | Concept | In this project |
@@ -47,9 +28,9 @@ Measured directly from the cleaned data, not quoted from a dataset description:
 
 | Metric | Value | Brief's minimum |
 | --- | --- | --- |
-| Interactions | **220,185** | 10,000 ✅ |
-| Users (households) | **120,829** | 500 ✅ |
-| Items (make+model+fuel) | **780** | 500 ✅ |
+| Interactions | **220,185** | 10,000 ✓ |
+| Users (households) | **120,829** | 500 ✓ |
+| Items (make+model+fuel) | **780** | 500 ✓ |
 | Sparsity | **99.77%** | — |
 | Households owning ≥2 items | **60.2%** | — |
 
@@ -61,8 +42,8 @@ Project 37's four signals all map to real columns: `HHFAMINC` (budget), `FUELTYP
 | Dataset | Role | Licence |
 | --- | --- | --- |
 | [NHTS 2017](https://nhts.ornl.gov/downloads) (US DOT / FHWA, ORNL) | **Primary** — the interaction matrix | US public-domain |
-| [cars.com catalogue](https://huggingface.co/datasets/KTHESAT/usa-used-car-market-cars-com) — 1.6M listings | Item enrichment: real prices and specs | CC BY 4.0 |
-| [OpinRank](https://archive.ics.uci.edu/dataset/205/opinrank+review+dataset) — 42,288 Edmunds reviews | Item text for content profiles and explanations | CC BY 4.0 |
+| [cars.com catalogue](https://huggingface.co/datasets/KTHESAT/usa-used-car-market-cars-com) — 1.6M listings | Item enrichment: price position, body style, fuel economy, drivetrain (678 of 780 nameplates matched; 97% of ownership) | CC BY 4.0 |
+| [OpinRank](https://archive.ics.uci.edu/dataset/205/opinrank+review+dataset) — 42,288 Edmunds reviews | Item text — tested as a content feature, kept only for explanations | CC BY 4.0 |
 | NHTS 2022 | Optional temporal comparison | US public-domain |
 
 ---
@@ -80,11 +61,42 @@ python scripts/download_data.py                        # ~290 MB, public, no acc
 jupyter lab                                            # then run notebooks in order
 ```
 
+Once notebooks 01, 03 and 04 have been run (they write the cleaned data, the split and the
+item features), the prototype runs on its own:
+
+```bash
+streamlit run app/app.py                               # the web prototype
+python app/demo.py --examples                          # the same thing on the command line
+python app/demo.py --own "Toyota Camry [Gas]" --own "Honda CR-V [Gas]"
+python app/demo.py --own "Toyota Prius [Hybrid/Electric]" --clean-fuel-slots 1
+python app/demo.py --catalogue 30                      # list valid vehicle ids
+```
+
+`app/demo.py` needs nothing beyond the project's own requirements, so it works where Streamlit
+cannot be installed. Both front ends call the same `src/serving.py`, so neither can drift from
+the evaluated model.
+
+The report and the slides are generated from the measured results rather than written by hand
+(so they need the notebooks to have been run first; the generated PDFs are committed, so a
+reader does not have to):
+
+```bash
+python scripts/build_report.py                         # -> PROJECT_REPORT.pdf
+python scripts/build_presentation.py                   # -> docs/PRESENTATION.pdf
+```
+
 `data/raw/` is **not committed** — it is 290 MB of redistributable but bulky public data.
 `scripts/download_data.py` fetches every file and rebuilds the NHTS make/model lookups by parsing
 the official codebook PDF, so the pipeline reproduces from a clean clone.
 
-Run the notebooks in numerical order; notebook 01 writes the cleaned artefacts the rest depend on.
+Run the notebooks in numerical order. Notebook 01 writes the cleaned interaction data, notebook 03
+writes the fixed train/test split, and notebook 04 writes the enriched item features — notebooks
+05, 06 and 07 read all three, so they cannot be run first from a clean clone.
+
+Runtimes on a laptop: notebooks 01–04 are a few minutes each; notebook 05 is about fifteen, almost
+all of it the 48-model ALS hyperparameter sweep; notebook 06 is about five; notebook 07 is about
+ten, most of it fitting the components three times and scoring 20,000 households through seven
+re-ranking settings.
 
 ---
 
@@ -105,21 +117,38 @@ vehicle-recommender-systems/
 │   ├── 01_data_understanding.ipynb   # week 1 — problem, provenance, cleaning, modelling plan
 │   ├── 02_eda.ipynb                  # week 2 — sparsity, long tail, the four signals
 │   ├── 03_baseline.ipynb             # week 2 — popularity baseline + Top-N
-│   ├── 04_personalized_model.ipynb   # week 3 — content-based + neighbourhood CF
-│   ├── 05_advanced_model.ipynb       # week 4 — matrix factorisation / hybrid
-│   └── 06_evaluation.ipynb           # week 4 — model comparison
+│   ├── 04_personalized_model.ipynb   # week 3 — item features, content-based, item-item + user-user CF
+│   ├── 05_advanced_model.ipynb       # week 4 — PureSVD, ALS, weighted + switching hybrids
+│   ├── 06_evaluation.ipynb           # week 4 — model comparison, segments, cold start
+│   └── 07_prototype_and_responsibility.ipynb  # week 5 — serving check, interventions priced
 ├── src/
-│   ├── config.py        # paths, NHTS code maps, modelling constants
-│   ├── data_loading.py  # read + decode NHTS codes
-│   ├── cleaning.py      # filtering with an audit trail
-│   ├── interactions.py  # matrix, sparsity, leave-one-out split
-│   ├── baseline.py      # popularity / segmented / random recommenders
-│   ├── evaluation.py    # ranking + beyond-accuracy metrics
-│   └── viz.py           # one chart style for the whole report
-├── scripts/download_data.py
-├── app/                 # week 5 prototype
+│   ├── config.py         # paths, NHTS code maps, modelling constants
+│   ├── data_loading.py   # read + decode NHTS codes
+│   ├── cleaning.py       # filtering with an audit trail
+│   ├── interactions.py   # matrix, sparsity, leave-one-out split
+│   ├── baseline.py       # popularity / segmented / random recommenders
+│   ├── item_features.py  # cars.com + OpinRank enrichment, with a match audit
+│   ├── scoring.py        # the score/Top-N interface every model implements
+│   ├── content.py        # content-based filtering + cold-start segment model
+│   ├── neighbourhood.py  # item-item and user-user CF, cosine and Pearson
+│   ├── mf.py             # PureSVD and implicit-feedback ALS, from scratch
+│   ├── hybrid.py         # weighted blend and switching hybrid
+│   ├── evaluation.py     # ranking + beyond-accuracy metrics, selection rule
+│   ├── serving.py        # week 5 — basket scoring, explanations, the two interventions
+│   └── viz.py            # one chart style for the whole report
+├── app/
+│   ├── app.py            # week 5 — Streamlit prototype
+│   └── demo.py           # week 5 — the same prototype on the command line
+├── scripts/
+│   ├── download_data.py
+│   ├── build_report.py       # -> PROJECT_REPORT.pdf, from the measured results
+│   └── build_presentation.py # -> docs/PRESENTATION.pdf
 ├── images/              # figures used by the report
-└── docs/DATA_FINDINGS.md
+├── docs/
+│   ├── DATA_FINDINGS.md
+│   ├── RESPONSIBLE_RECOMMENDATION.md   # week 5 — the six issues, measured
+│   └── PRESENTATION.pdf                # generated
+└── PROJECT_REPORT.pdf                  # generated
 ```
 
 ---
@@ -130,23 +159,133 @@ vehicle-recommender-systems/
       audit, item-granularity decision, cleaning with audit trail, modelling plan
 - [x] **Week 2** — interaction matrix and sparsity analysis, EDA on all four signals, popularity
       baseline with Top-N output and measured evaluation
-- [ ] **Week 3** — content-based filtering and neighbourhood collaborative filtering
-- [ ] **Week 4** — matrix factorisation / hybrid, full model comparison
-- [ ] **Week 5** — prototype, responsible-recommendation analysis, final report
+- [x] **Week 3** — item features built from the cars.com catalogue, content-based filtering,
+      item-item and user-user CF with cosine and Pearson, Top-N for example households, and a
+      validation split so nothing is tuned on test
+- [x] **Week 4** — PureSVD and implicit-feedback ALS written from scratch, weighted and switching
+      hybrids, full model comparison with ranking and beyond-accuracy metrics, segment and
+      cold-start analysis, bootstrap confidence intervals
+- [x] **Week 5** — basket-based serving layer checked against the evaluated models, Streamlit
+      and CLI prototypes with a reason per recommendation, two responsible-recommendation
+      interventions implemented and priced, the responsible analysis, the final report and the
+      defence deck
 
-### Results so far (K = 10, leave-one-out, 72,725 evaluable households)
+### Results (test split, K = 10, 72,725 evaluable households)
 
-| Model | HitRate@10 | NDCG@10 | Coverage@10 | Items ever shown |
-| --- | --- | --- | --- | --- |
-| Random (floor) | 0.014 | 0.006 | 0.926 | — |
-| **Popularity** | **0.228** | **0.120** | 0.018 | **13 of 780** |
-| Popularity by income | 0.234 | 0.122 | 0.040 | — |
-| Popularity by life-cycle | 0.235 | 0.122 | 0.036 | — |
+Every model fitted on the training split, hyperparameters chosen on a separate validation split,
+test scored once per model. Full table in `notebooks/06_evaluation.ipynb`.
 
-Popularity is a strong accuracy baseline and a terrible recommender: across 20,000 households it
-only ever shows **13 of the 780 vehicles**. Segmenting it by income or life-cycle barely moves
-accuracy, because the same handful of vehicles heads every segment. Beating popularity on
-accuracy *while* improving coverage is the bar for weeks 3–4.
+| Model | Week | HitRate@10 | NDCG@10 | vs baseline | Coverage@10 | Personalisation@10 | Serendipity@10 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Random (floor) | 2 | 0.014 | 0.006 | −95% | 0.926 | 0.986 | 0.011 |
+| Popularity | 2 | 0.228 | 0.120 | — | 0.018 | 0.051 | 0.000 |
+| Popularity by income | 2 | 0.234 | 0.122 | +1.6% | 0.040 | 0.267 | 0.029 |
+| Content-based | 3 | 0.074 | 0.039 | −67% | **0.994** | **0.969** | 0.053 |
+| User-user CF | 3 | 0.244 | 0.133 | +10.6% | 0.528 | 0.607 | **0.077** |
+| **Item-item CF** | 3 | **0.251** | **0.135** | **+12.5%** | 0.315 | 0.461 | 0.062 |
+| Segment centroid (cold start) | 4 | 0.108 | 0.055 | −55% | 0.062 | 0.491 | 0.026 |
+| PureSVD (4 factors) | 4 | 0.228 | 0.120 | +0.3% | 0.049 | 0.234 | 0.027 |
+| ALS (48 factors) | 4 | 0.238 | 0.130 | +8.2% | 0.112 | 0.164 | 0.022 |
+| Switching hybrid | 4 | 0.238 | 0.125 | +4.4% | 0.165 | 0.181 | 0.017 |
+| **Weighted hybrid** | 4 | **0.250** | **0.135** | **+12.0%** | 0.344 | 0.361 | 0.054 |
+
+**Popularity is beaten, and the win is not only on accuracy.** Week 2 called it hard to beat; it
+finishes eighth of eleven. Item-item CF and the weighted hybrid are ~12% above it on NDCG@10 with
+bootstrap confidence intervals clear of zero — while showing 17–19× as much of the catalogue.
+
+**The two leaders are statistically tied with each other** (paired bootstrap over households:
+−0.0003, 95% CI [−0.0022, +0.0018]), which is why the final model is argued on coverage,
+personalisation, cold start and explainability rather than on a third decimal place.
+
+**Popularity gets worse as a household's fleet grows** (23.3% → 19.6% from one vehicle to four or
+more) while collaborative filtering does not. The baseline is weakest exactly on the households
+that buy the most cars. Split by profile size, the weighted hybrid is the best model for the 72%
+owning one vehicle and item-item CF for the 28% owning more.
+
+**Cold start is usable but not neutral.** A model given only household attributes — income bracket
+and urban/rural, no ownership history at all — reaches about half of popularity's hit rate. It
+works *because* income and geography predict what people own, which is the same mechanism behind
+the fuel-type problem in the limitations below.
+
+**Chosen model: the weighted hybrid** — selected on validation before the test split was read, tied
+for best accuracy on test, best of all on the single-vehicle majority, broadest of the accurate
+models, and the only accurate model with a cold-start path. What it gives up against item-item CF
+is stated in notebook 06, section 9: less personalisation, less serendipity, and an explanation
+that names a component rather than a vehicle.
+
+---
+
+## The prototype
+
+`app/app.py` (Streamlit) and `app/demo.py` (command line) are two front ends over one serving
+layer, `src/serving.py`. A visitor names the vehicles the household owns and gets a Top-10, each
+row carrying a reason that names a vehicle, a feature or a household count:
+
+```
+ 1. Toyota Corolla  (Car, Gas, mid, $10,919)
+      households that own Toyota Camry [Gas] often own this too
+ 4. Toyota Tacoma  (Pickup, Gas, premium, $14,154)
+      matches your fleet on make (Toyota, 29% of the match); fuel type (Gas, 26%)
+```
+
+**The problem the serving layer solves.** Every model in weeks 3–4 scores households *by survey
+id* — each stores a user index built at fit time, and a household that was not in training gets a
+fallback. That is right for offline evaluation and useless for a visitor who has just typed two
+cars into a form. `serving.py` evaluates each component's own scoring equation against an
+arbitrary *basket* instead: popularity is basket-free, content takes the normalised mean of the
+basket's feature rows, item-item sums the fitted similarity rows, and ALS folds the basket in with
+one *f*×*f* solve. Nothing refits per visitor — about 10 ms to recommend against about 35 s to fit.
+
+**It is checked, not assumed.** Notebook 07 replays real training households through the basket
+path and compares against each fitted model's own `score_users`:
+
+| Component | Mean abs. difference | Spearman rho | Top-10 overlap |
+| --- | --- | --- | --- |
+| Popularity | 0 | 1.000000 | 1.00 |
+| Content | 4.6e-09 | 0.999999 | 1.00 |
+| Item-item | 0 | 1.000000 | 1.00 |
+| ALS | 3.8e-07 | 0.999869 | 1.00 |
+
+ALS is the only one that cannot agree exactly: `fit` alternates and ends on the *item* step, so
+the stored user factors are half an iteration behind the solve `fold_in` performs against the
+final item factors. Fold-in is the more current of the two and the only option for a household
+that was never fitted, so the prototype uses it knowingly and the difference is reported.
+
+**Explainability, which was the chosen model's one weakness.** A weighted blend of per-household
+normalised scores decomposes *exactly* into component shares, so no surrogate model is needed. The
+prototype shows that decomposition and gives the headline sentence to whichever component has
+concrete evidence to offer. No weight changed, so nothing in notebook 06 changed.
+
+---
+
+## Responsible recommendation
+
+Full analysis in [`docs/RESPONSIBLE_RECOMMENDATION.md`](docs/RESPONSIBLE_RECOMMENDATION.md);
+measurements in notebook 07. Six issues, five of them measured.
+
+**Hybrids and electrics are 19% of the catalogue and 0.35% of the recommendation slots**, and the
+share is 2.0× higher for the top income bracket than the bottom — in models that are never given
+income as an input. Reserving slots for the best-scoring clean-fuel candidate fixes the output
+cheaply:
+
+| Intervention | Clean-fuel share of slots | NDCG@10 | Cost |
+| --- | --- | --- | --- |
+| As evaluated | 0.35% | 0.1370 | — |
+| **1 slot of 10 (default)** | **10.0%** | 0.1350 | **−1.5%** |
+| 2 slots of 10 | 20.0% | 0.1301 | −5.1% |
+| 3 slots of 10 | 30.0% | 0.1236 | −9.8% |
+
+The first slot is about three times better value than the second, so one slot is the shipped
+default and the control is exposed with its measured cost beside it.
+
+**Privacy is a measurement here, not a promise.** Knowing a household's income bracket is worth
+**+2.3% of NDCG@10** over knowing only whether it is urban or rural, and both are dwarfed by
+knowing one owned vehicle. So the prototype asks for income *only* when the household owns nothing
+at all, and says so on screen: **ask for a car, not a salary.** Nothing a visitor types is stored.
+
+**A diversity re-rank was priced and rejected as a default**: at λ = 0.2 it costs 1.8% of NDCG@10
+and *reduces* catalogue coverage (0.276 → 0.249 on the sweep sample). Varying each list is not the
+same as widening the catalogue.
 
 ---
 
@@ -171,6 +310,39 @@ accuracy *while* improving coverage is the bar for weeks 3–4.
    column is converted through a helper that maps these to `NaN` first — a naive `mean()` on the
    raw column silently averages in `-9`.
 
+5. **Price is a within-model-year ratio, not a median listing price.** The cars.com scrape is a
+   2026 snapshot — median model year 2026, only 0.3% pre-2000 — so a per-nameplate median price
+   would mostly measure whether the nameplate is still sold new. Dividing each listing by the
+   median price of its own model year gives a vintage-free price position. It validates against
+   NHTS: the index correlates with the median income of each vehicle's owners, computed from the
+   survey and never touching cars.com, at Spearman ρ = 0.37.
+
+6. **Ordered item features are thermometer-encoded.** With a one-hot, "budget" is exactly as far
+   from "lower-mid" as from "premium". Encoding level *k* as ones in positions 0..*k* makes
+   similarity decay along the scale, which is what a price tier or an era should do. Every feature
+   block is row-normalised before weighting, so a block's declared weight is its real influence
+   rather than a function of how many columns it happens to have.
+
+7. **One selection rule, declared before the first sweep.** Among settings within 2% of the best
+   validation NDCG@10, take the highest catalogue coverage. It lives in
+   `evaluation.select_by_rule` and every hyperparameter in weeks 3–4 goes through it, so no choice
+   can drift towards whatever a particular table favours. The test split is read once per model,
+   after everything is fixed.
+
+8. **Ties are broken at random, and the lack of signal is reported.** Every model leaves some
+   households with no signal at all, and then all 780 items tie on one score. Resolved by array
+   position, those households would all be shown the alphabetically first vehicles, and the hit
+   rate would measure whether "Acura CL" is a common car. `ScoreRecommender.signal_report` reports
+   how often a model can distinguish anything — for user-user CF at 50 neighbours, the answer is
+   0.4 vehicles out of 780.
+
+9. **ALS implemented directly rather than imported.** The brief requires every algorithm to be
+   explainable on demand. With only 780 items, every `yᵢyᵢᵀ` can be precomputed and flattened, so
+   the per-household Hessians for a whole block come from one sparse product and a batched
+   `np.linalg.solve` — a full pass over 120,829 households takes seconds. It also needs the
+   *opposite* hyperparameters to the Hu et al. paper: low α and heavy regularisation, because a
+   household owns each vehicle exactly once and a large α just memorises single observations.
+
 ---
 
 ## Known limitations
@@ -178,11 +350,38 @@ accuracy *while* improving coverage is the bar for weeks 3–4.
 - Ownership is not preference: a household may have inherited a car or bought the only one it
   could afford.
 - Severe popularity bias — the top 50 of 780 items carry most of all ownership (Gini in notebook 02).
-- Hybrid/electric ownership rises from 0.8% to 5.7% across income brackets, so a model
-  conditioning on income risks steering lower-income households away from cleaner vehicles.
+- **The system almost never recommends a cleaner vehicle, and what little it does tilts upward
+  with income.** Measured in notebook 06 across all eleven models: hybrid and electric vehicles
+  make up under 0.5% of all recommendation slots, and that share rises by roughly three quarters
+  from the $10,000–$14,999 bracket to the $200,000-plus bracket — in models that are never given
+  income as an input. Notebook 07 isolates the same effect on the chosen model alone: 0.35% of
+  slots against 19% of the catalogue, with the top income bracket 2.0× the bottom. Both effects
+  are inherited from the training signal: the popularity-weighted head of the distribution
+  suppresses the category for everyone, and lower-income households own fewer hybrids, so
+  co-ownership and latent factors learn to offer them fewer still. Week 5 mitigates it with a
+  clean-fuel slate quota rather than by retuning — one reserved slot of ten moves exposure to 10%
+  of slots for 1.5% of NDCG@10 — but the mitigation changes the output, not the belief: the model
+  still thinks hybrids are unlikely, and it is right about the 2017 data. Fixing the belief needs
+  different training data.
+- Accuracy is otherwise flat across income brackets, with one exception: every model drops sharply
+  for households earning $200,000 or more, whose vehicles are the least like anyone else's.
+- **The two best models are not distinguishable from each other on accuracy.** Item-item CF and the
+  weighted hybrid differ by 0.0003 of HitRate@10, with a paired bootstrap interval over the 72,725
+  test households spanning zero. Every other model is significantly behind both. So the choice
+  between the top two rests on coverage, personalisation, cold start and explainability, and
+  "best NDCG" between them would have been a claim about noise.
+- Hyperparameters are chosen on validation households owning three or more vehicles, because
+  holding out a second item requires it — a slightly different population from the test set. The
+  alternative is impossible rather than merely worse.
+- Item features come from a 2026 cars.com snapshot matched at *nameplate* level, not vehicle level:
+  678 of 780 items match a nameplate (97% of ownership) and the rest fall back to a make or
+  body-type median, flagged in `price_source`.
+- User-user CF only becomes accurate at ~5,000 neighbours, where it is a smoothed popularity model
+  rather than a personal one. "Most active household" also means large and rural, not enthusiast,
+  so user-user similarity partly encodes household size and geography.
+- Owner review text (OpinRank) was built as a content feature and **measured to be no help**; it is
+  kept for explanations only.
 - US-specific and 2017-vintage; the US fleet skews far more to pickups and large SUVs than Kenya's.
-- "Most active household" means large and rural, not enthusiast — user-user similarity partly
-  encodes household size and geography.
 
 ---
 

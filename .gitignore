@@ -1,4 +1,4 @@
-# Raw and derived data (~305 MB) - rebuild with: python scripts/download_data.py
+# Raw and derived data (~305 MB) - see data/README.md to obtain it
 # The contents are ignored, but the directories themselves are kept in the
 # repository (via .gitkeep) so that the layout matches the documented
 # structure and a clean clone has somewhere to put the downloads.
@@ -27,3 +27,8 @@ Thumbs.db
 # Scratch
 *.log
 tmp/
+
+# Helper scripts (data download, PDF generation) are kept outside the
+# repository. data/README.md lists every source URL so the raw data can still
+# be fetched by hand, and the generated PDFs are committed.
+scripts/

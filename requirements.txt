@@ -33,7 +33,6 @@ pypdf>=3.17            # parses MAKE/MODEL value labels out of the NHTS codebook
 streamlit>=1.30        # app/app.py. app/demo.py is the same prototype with no
                        # extra dependency, for environments where this cannot
                        # be installed.
-reportlab>=4.0         # scripts/build_report.py and build_presentation.py
-                       # generate project-report.pdf and docs/PRESENTATION.pdf
-                       # from the measured results, so no number in either is
-                       # typed in by hand.
+reportlab>=4.0         # only needed to regenerate project-report.pdf and
+                       # docs/PRESENTATION.pdf from data/cleaned/. Both PDFs
+                       # are committed, so a reader does not need this.

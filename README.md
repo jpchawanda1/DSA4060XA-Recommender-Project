@@ -57,9 +57,11 @@ cd vehicle-recommender-systems
 python3 -m venv .venv && source .venv/bin/activate     # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 
-python scripts/download_data.py                        # ~290 MB, public, no accounts needed
 jupyter lab                                            # then run notebooks in order
 ```
+
+The raw data (~290 MB, public, no accounts needed) is fetched separately — see
+[`data/README.md`](data/README.md) for every source URL and what to extract where.
 
 Once notebooks 01, 03 and 04 have been run (they write the cleaned data, the split and the
 item features), the prototype runs on its own:
@@ -76,22 +78,15 @@ python app/demo.py --catalogue 30                      # list valid vehicle ids
 cannot be installed. Both front ends call the same `src/serving.py`, so neither can drift from
 the evaluated model.
 
-The report and the slides are generated from the measured results rather than written by hand
-(so they need the notebooks to have been run first; the generated PDFs are committed, so a
-reader does not have to):
-
-```bash
-python scripts/build_report.py                         # -> project-report.pdf
-python scripts/build_presentation.py                   # -> docs/PRESENTATION.pdf
-```
+[`project-report.pdf`](project-report.pdf) and [`docs/PRESENTATION.pdf`](docs/PRESENTATION.pdf)
+are generated from the measured results in `data/cleaned/` rather than written by hand, so no
+number in either is typed in. Both are committed, so a reader never has to rebuild them.
 
 `data/raw/` and `data/cleaned/` are **not committed** — 290 MB of redistributable but bulky
 public data, plus 15 MB of artefacts that are fully reproducible from it. The folders themselves
 are in the repository so a clean clone has the expected structure.
-`scripts/download_data.py` fetches every file and rebuilds the NHTS make/model lookups by parsing
-the official codebook PDF, so the pipeline reproduces from a clean clone.
-[`data/README.md`](data/README.md) documents every source with its licence, and which notebook
-writes which artefact.
+[`data/README.md`](data/README.md) documents every source with its URL and licence, what to
+extract where, and which notebook writes which artefact.
 
 Run the notebooks in numerical order. Notebook 01 writes the cleaned interaction data, notebook 03
 writes the fixed train/test split, and notebook 04 writes the enriched item features — notebooks
@@ -111,7 +106,7 @@ vehicle-recommender-systems/
 ├── README.md
 ├── requirements.txt
 ├── data/               # see data/README.md — contents gitignored, folders kept
-│   ├── raw/            # downloaded by scripts/download_data.py (~290 MB)
+│   ├── raw/            # the four public datasets (~290 MB)
 │   │   ├── nhts2017/   # vehpub.csv, hhpub.csv, codebook, make/model lookups
 │   │   ├── nhts2022/   # optional temporal comparison
 │   │   ├── carscom/    # 1.6M listing catalogue
@@ -143,10 +138,6 @@ vehicle-recommender-systems/
 ├── app/
 │   ├── app.py            # week 5 — Streamlit prototype
 │   └── demo.py           # week 5 — the same prototype on the command line
-├── scripts/
-│   ├── download_data.py
-│   ├── build_report.py       # -> project-report.pdf, from the measured results
-│   └── build_presentation.py # -> docs/PRESENTATION.pdf
 ├── images/              # figures used by the report
 ├── docs/
 │   ├── DATA_FINDINGS.md

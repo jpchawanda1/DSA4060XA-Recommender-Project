@@ -8,7 +8,7 @@ has the structure the rest of the project expects.
 
 ```
 data/
-├── raw/        <- downloaded by scripts/download_data.py   (~290 MB)
+├── raw/        <- the four public datasets, fetched by hand    (~290 MB)
 └── cleaned/    <- written by the notebooks, in order       (~15 MB)
 ```
 
@@ -16,12 +16,56 @@ data/
 
 ## `data/raw/` — the downloads
 
+Everything is public and free: no accounts, keys or logins. Fetch each file to
+the path shown and the notebooks will find it.
+
 ```bash
-python scripts/download_data.py
+mkdir -p data/raw/nhts2017 data/raw/nhts2022 data/raw/carscom data/raw/opinrank
+
+# NHTS 2017 - extract vehpub.csv, hhpub.csv and Citation.docx into nhts2017/
+curl -L -o /tmp/nhts2017.zip https://nhts.ornl.gov/assets/2016/download/csv.zip
+unzip -j /tmp/nhts2017.zip 'vehpub.csv' 'hhpub.csv' 'Citation.docx' -d data/raw/nhts2017/
+
+# the codebook, which holds the MAKE and MODEL value labels
+curl -L -o data/raw/nhts2017/codebook_v1.2.pdf https://nhts.ornl.gov/assets/codebook_v1.2.pdf
+
+# NHTS 2022 - optional, only used for the temporal comparison
+curl -L -o /tmp/nhts2022.zip https://nhts.ornl.gov/assets/2022/download/csv.zip
+unzip -j /tmp/nhts2022.zip 'vehv2pub.csv' 'hhv2pub.csv' -d data/raw/nhts2022/
+
+# cars.com catalogue, 1.6M listings (~132 MB)
+curl -L -o data/raw/carscom/usa_used_cars_carscom_1_6m.parquet \
+  https://huggingface.co/datasets/KTHESAT/usa-used-car-market-cars-com/resolve/main/usa_used_cars_carscom_1_6m.parquet
+
+# OpinRank - the outer zip holds OpinRankDataset.zip, whose cars/ folder is
+# what the project reads
+curl -L -o /tmp/opinrank.zip https://archive.ics.uci.edu/static/public/205/opinrank+review+dataset.zip
+unzip -o /tmp/opinrank.zip -d /tmp/opinrank
+unzip -o /tmp/opinrank/OpinRankDataset.zip 'cars/*' -d data/raw/opinrank/
 ```
 
-Public, free, no accounts, keys or logins. The script skips anything already
-present, so it is safe to re-run after an interrupted download.
+Expected result (the paths `src/config.py` resolves):
+
+```
+data/raw/nhts2017/   vehpub.csv  hhpub.csv  Citation.docx  codebook_v1.2.pdf
+                     nhts_make_codes.csv  nhts_model_codes.csv   <- see below
+data/raw/nhts2022/   vehv2pub.csv  hhv2pub.csv
+data/raw/carscom/    usa_used_cars_carscom_1_6m.parquet
+data/raw/opinrank/   cars/
+```
+
+**Do not download `trippub.csv` or `perpub.csv`** from the NHTS archive. They
+are about 700 MB together and no notebook reads them.
+
+**One derived file is not covered by the commands above.** `src/config.py`
+expects `data/raw/nhts2017/nhts_make_codes.csv` and `nhts_model_codes.csv`,
+which map the survey's numeric `MAKE` and `MODEL` codes to names. Those value
+labels exist only inside `codebook_v1.2.pdf`, and the helper that parsed them
+out of it is not distributed with this repository. They are two-column
+`code,label` CSVs; regenerating them means extracting the make and model
+tables from the codebook PDF. This is the one step a clean clone cannot
+complete from the repository alone, and it is stated here rather than left to
+be discovered.
 
 | Folder | Contents | Source | Licence |
 | --- | --- | --- | --- |
@@ -67,11 +111,11 @@ scored on exactly the same data.
    was chosen on a validation split in notebooks 04 and 05, and
    `src/serving.py` reads it rather than hard-coding anything. The prototype
    cannot drift from the evaluated model by accident.
-2. **The report and the deck need `data/cleaned/`.** `scripts/build_report.py`
-   and `scripts/build_presentation.py` read the CSVs above so that no number in
-   either PDF is typed in by hand. Both generated PDFs *are* committed, so a
-   reader does not need to rebuild them — but regenerating them does require
-   the notebooks to have been run first.
+2. **The report and the deck were generated from `data/cleaned/`.** Every
+   number in `project-report.pdf` and `docs/PRESENTATION.pdf` is read from the
+   CSVs above rather than typed in, so neither PDF can quote a figure the code
+   no longer produces. Both are committed, so a reader never has to rebuild
+   them; the generators themselves are kept outside the repository.
 3. **Nothing here is an input you can edit.** Every file in `cleaned/` is
    derived. To change a result, change the code that produces it and re-run the
    notebook, not the artefact.

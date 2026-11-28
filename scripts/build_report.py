@@ -1,5 +1,5 @@
 """
-Build PROJECT_REPORT.pdf from the measured results.
+Build project-report.pdf from the measured results.
 
 Every number in the report is read from the artefacts the notebooks wrote -
 `data/cleaned/*.csv` and `*.json` - rather than typed into the prose. If a
@@ -31,7 +31,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 CLEAN = ROOT / "data" / "cleaned"
 IMAGES = ROOT / "images"
-OUT = ROOT / "PROJECT_REPORT.pdf"
+OUT = ROOT / "project-report.pdf"
 
 INK = colors.HexColor("#0b0b0b")
 INK2 = colors.HexColor("#52514e")

@@ -81,7 +81,7 @@ The report and the slides are generated from the measured results rather than wr
 reader does not have to):
 
 ```bash
-python scripts/build_report.py                         # -> PROJECT_REPORT.pdf
+python scripts/build_report.py                         # -> project-report.pdf
 python scripts/build_presentation.py                   # -> docs/PRESENTATION.pdf
 ```
 
@@ -141,14 +141,14 @@ vehicle-recommender-systems/
 │   └── demo.py           # week 5 — the same prototype on the command line
 ├── scripts/
 │   ├── download_data.py
-│   ├── build_report.py       # -> PROJECT_REPORT.pdf, from the measured results
+│   ├── build_report.py       # -> project-report.pdf, from the measured results
 │   └── build_presentation.py # -> docs/PRESENTATION.pdf
 ├── images/              # figures used by the report
 ├── docs/
 │   ├── DATA_FINDINGS.md
 │   ├── RESPONSIBLE_RECOMMENDATION.md   # week 5 — the six issues, measured
 │   └── PRESENTATION.pdf                # generated
-└── PROJECT_REPORT.pdf                  # generated
+└── project-report.pdf                  # generated
 ```
 
 ---

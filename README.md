@@ -85,9 +85,13 @@ python scripts/build_report.py                         # -> project-report.pdf
 python scripts/build_presentation.py                   # -> docs/PRESENTATION.pdf
 ```
 
-`data/raw/` is **not committed** — it is 290 MB of redistributable but bulky public data.
+`data/raw/` and `data/cleaned/` are **not committed** — 290 MB of redistributable but bulky
+public data, plus 15 MB of artefacts that are fully reproducible from it. The folders themselves
+are in the repository so a clean clone has the expected structure.
 `scripts/download_data.py` fetches every file and rebuilds the NHTS make/model lookups by parsing
 the official codebook PDF, so the pipeline reproduces from a clean clone.
+[`data/README.md`](data/README.md) documents every source with its licence, and which notebook
+writes which artefact.
 
 Run the notebooks in numerical order. Notebook 01 writes the cleaned interaction data, notebook 03
 writes the fixed train/test split, and notebook 04 writes the enriched item features — notebooks
@@ -106,13 +110,13 @@ re-ranking settings.
 vehicle-recommender-systems/
 ├── README.md
 ├── requirements.txt
-├── data/
-│   ├── raw/            # downloaded by scripts/download_data.py (gitignored)
+├── data/               # see data/README.md — contents gitignored, folders kept
+│   ├── raw/            # downloaded by scripts/download_data.py (~290 MB)
 │   │   ├── nhts2017/   # vehpub.csv, hhpub.csv, codebook, make/model lookups
 │   │   ├── nhts2022/   # optional temporal comparison
 │   │   ├── carscom/    # 1.6M listing catalogue
 │   │   └── opinrank/   # 42,288 Edmunds reviews over 597 models
-│   └── cleaned/        # written by notebook 01 (gitignored)
+│   └── cleaned/        # written by the notebooks in order (~15 MB)
 ├── notebooks/
 │   ├── 01_data_understanding.ipynb   # week 1 — problem, provenance, cleaning, modelling plan
 │   ├── 02_eda.ipynb                  # week 2 — sparsity, long tail, the four signals

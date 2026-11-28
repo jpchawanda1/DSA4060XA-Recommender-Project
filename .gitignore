@@ -1,6 +1,11 @@
-# Raw and derived data (~290 MB) - rebuild with: python scripts/download_data.py
-data/raw/
-data/cleaned/
+# Raw and derived data (~305 MB) - rebuild with: python scripts/download_data.py
+# The contents are ignored, but the directories themselves are kept in the
+# repository (via .gitkeep) so that the layout matches the documented
+# structure and a clean clone has somewhere to put the downloads.
+data/raw/*
+data/cleaned/*
+!data/raw/.gitkeep
+!data/cleaned/.gitkeep
 
 # Python
 __pycache__/

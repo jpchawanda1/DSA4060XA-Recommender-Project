@@ -67,12 +67,17 @@ Once notebooks 01, 03 and 04 have been run (they write the cleaned data, the spl
 item features), the prototype runs on its own:
 
 ```bash
-streamlit run app/app.py                               # the web prototype
+python3 -m streamlit run app/app.py                    # the web prototype
 python app/demo.py --examples                          # the same thing on the command line
 python app/demo.py --own "Toyota Camry [Gas]" --own "Honda CR-V [Gas]"
 python app/demo.py --own "Toyota Prius [Hybrid/Electric]" --clean-fuel-slots 1
 python app/demo.py --catalogue 30                      # list valid vehicle ids
 ```
+
+`python3 -m streamlit` rather than a bare `streamlit`, because a `pip install --user` puts the
+`streamlit` launcher somewhere that is often not on `PATH`. The app is a Streamlit script, so it
+cannot be run with `python app/app.py` — it needs Streamlit's runtime driving it. The first page
+load takes about 35 seconds while the model fits; it is cached from then on.
 
 `app/demo.py` needs nothing beyond the project's own requirements, so it works where Streamlit
 cannot be installed.

@@ -10,8 +10,9 @@ assumed:
 * **content-based filtering** is a quarter as accurate but reaches 99% of the
   catalogue and is the only model that can serve a household with no
   ownership history at all;
-* **popularity** remains the best available evidence for a household whose
-  profile is a single common vehicle, which is 72% of them.
+* **popularity** is a useful prior where a household's profile is a single
+  common vehicle - 72% of test households have one vehicle in their training
+  history.
 
 A hybrid is therefore not a box to tick here - it is the obvious response to
 three error profiles that fail in different places. Two kinds are
@@ -32,7 +33,8 @@ That interpretability argument is why this docstring originally expected the
 switching hybrid to be what the week 5 prototype served. It is not what
 happened. Notebook 06 measured the switching hybrid at 0.238 HitRate@10
 against the weighted blend's 0.250, because routing single-vehicle households
-to popularity costs accuracy for the 72% majority rather than protecting it,
+to popularity costs accuracy for the 72% of test households with one training
+vehicle rather than protecting it,
 and notebook 07 then closed the explainability gap directly: the blend
 decomposes exactly into component shares, so `src/serving.py` can name the
 owned vehicle behind a recommendation without giving up the accuracy. The
@@ -134,7 +136,7 @@ class SwitchingHybrid(ScoreRecommender):
 
     Note what notebook 06 then measured on the test split: item-item CF is
     ahead of popularity at *one* owned vehicle too, so routing the
-    single-vehicle majority to the cold branch costs accuracy rather than
+    one-training-vehicle group to the cold branch costs accuracy rather than
     protecting it. The threshold is left at its validation-chosen value
     rather than re-fitted on test, and the cost is reported.
     """

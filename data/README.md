@@ -98,8 +98,8 @@ earlier ones wrote.
 | **03** baseline | `train.parquet`, `test.parquet`, `week2_baseline_results.csv` | 04, 05, 06, 07 |
 | **04** personalised model | `item_features.parquet`, `item_content_matrix.npy`, `week3_results.csv`, `week3_by_profile.csv`, `week3_config.json` | 05, 06, 07, `src/serving.py` |
 | **05** advanced model | `week4_config.json`, `week4_als_sweep.csv`, `week4_svd_sweep.csv`, `week4_hybrid_search.csv`, `week4_validation_leaderboard.csv` | 06, 07, `src/serving.py` |
-| **06** evaluation | `week4_test_results.csv`, `week4_headline.csv` | the report and deck builders |
-| **07** prototype and responsibility | `week5_intervention_cost.csv`, `week5_privacy_cold_start.csv`, `week5_clean_fuel_by_income.csv` | the prototype and the report |
+| **06** evaluation | `week4_test_results.csv`, `week4_headline.csv`, `week4_by_profile.csv`, `week4_bootstrap.csv` | the report and deck builders |
+| **07** prototype and responsibility | `week5_intervention_cost.csv`, `week5_privacy_cold_start.csv`, `week5_clean_fuel_by_income.csv`, `week5_cold_path.csv`, `week5_example_recommendations.csv` | the prototype and the report |
 
 The split is the fixed one: `train.parquet` and `test.parquet` are written once
 by notebook 03 and never regenerated, so every model in weeks 3–5 is fitted and

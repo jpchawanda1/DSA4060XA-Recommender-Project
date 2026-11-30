@@ -150,9 +150,10 @@ summary = advisor.slate_summary(slate)
 if household.is_cold:
     st.info(
         "**Cold start.** You have told the system nothing about what you own, "
-        "so these come from the average vehicle owned by households in your "
-        "income bracket and area. Notebook 06 measured this path at about "
-        "half the hit rate of the warm models - it is usable, not equivalent."
+        "so these blend overall popularity with the average vehicle owned by "
+        "households in your income bracket and area. Notebook 07 measured this "
+        "list at about 80% of the warm model's hit rate, and below popularity "
+        "alone - treat it as a starting point and add a vehicle if you can."
     )
 
 left, right = st.columns([3, 1])
@@ -206,8 +207,8 @@ with right:
     if cost is not None and (clean_slots or diversity_lambda):
         st.subheader("What this costs")
         st.caption(
-            "Measured on the 72,725 test households in notebook 07, not "
-            "estimated from this one list."
+            "Measured on a sample of 20,000 test households in notebook 07, "
+            "not estimated from this one list."
         )
         st.dataframe(cost, hide_index=True, width="stretch")
 

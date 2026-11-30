@@ -147,7 +147,7 @@ MAX_VEHYEAR = 2017
 #   make+model            -> 442 items  (below the brief's 500-item minimum)
 #   make+model+fuel       -> 780 items  <-- CHOSEN
 #   make+model+era(5yr)   -> 2,093 items (median 27 interactions/item)
-#   make+model+year       -> 7,417 items (median 9 interactions/item)
+#   make+model+year       -> 7,416 items (median 9 interactions/item)
 # Fuel class is one of Project 37's four named signals, and a hybrid and a
 # petrol version of the same nameplate are genuinely different products, so
 # the split is substantive rather than a device to clear the threshold.

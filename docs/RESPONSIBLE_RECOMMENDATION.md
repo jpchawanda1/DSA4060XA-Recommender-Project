@@ -23,8 +23,8 @@ coded — which makes it harder to notice and no less real.
 **The finding.** Hybrid and electric vehicles are **149 of the 780 items in
 the catalogue — 19.1%**. They receive **0.35% of all recommendation slots.**
 
-That is not a rounding artefact of a sparse category; it is a two-order-of-magnitude
-suppression of a category that exists in the data. The mechanism is ordinary
+That is not a rounding artefact of a sparse category; it is a more than fiftyfold
+suppression, relative to the catalogue, of a category that exists in the data. The mechanism is ordinary
 and that is the point: hybrids were rare in the 2017 US fleet, so they sit in
 the long tail of the popularity distribution, they are co-owned with few
 things, and the latent factors have little signal to learn from. Every
@@ -59,14 +59,14 @@ actually runs.
 | 2 slots of 10 | 20.0% | 0.1301 | −5.1% |
 | 3 slots of 10 | 30.0% | 0.1236 | −9.8% |
 
-**The curve bends, and the first slot is about three times better value than
-the second.** One reserved slot is what this project ships by default: a
-thirtyfold increase in exposure for one and a half percent of a ranking
-metric. Two slots are defensible if the exposure is judged worth three times
-the accuracy — but that is a policy judgement, and it belongs to whoever
-operates the system, not to the person who tuned it. The prototype therefore
-exposes the control, defaults it to the efficient setting, and shows the
-measured cost next to the switch.
+**The curve bends: the second slot costs about 2.4 times as much as the first**
+for the same gain in exposure. One reserved slot is the setting this project
+recommends: nearly thirty times the exposure for one and a half percent of a
+ranking metric. Two slots are defensible if twice that exposure is judged worth
+about 3.4 times the accuracy cost — but that is a policy judgement, and it belongs
+to whoever operates the system, not to the person who tuned it. The prototype
+exposes the control, leaves it **off** until a user turns it on, and shows the
+measured costs once it is used.
 
 Two properties of the quota are worth stating because they are what make it
 defensible rather than cosmetic:
@@ -76,8 +76,8 @@ defensible rather than cosmetic:
   returned by the function for audit.
 - **It applies to every household.** A fairness intervention that only fires
   where the model already had a hybrid candidate would widen the income
-  gradient rather than close it. Reserving a slot unconditionally flattens the
-  gradient to roughly 20% for every bracket.
+  gradient rather than close it. Reserving slots unconditionally flattens the
+  gradient: with two reserved slots every bracket sits at 20%.
 
 **What it does not fix.** The quota changes the output, not the belief. The
 model still thinks hybrids are unlikely for most households, and it is right
@@ -89,7 +89,7 @@ re-rank, and this report does not pretend otherwise.
 ## 2. Popularity bias and the filter bubble
 
 **The finding.** The popularity baseline shows **1.8% of the catalogue** at
-K=10. The chosen model shows **34%** — a seventeenfold improvement that was
+K=10. The chosen model shows **34%** — a nineteenfold improvement that was
 bought on purpose, not received by luck: the selection rule used throughout
 weeks 3 and 4 is *"among settings within 2% of the best validation NDCG@10,
 take the highest catalogue coverage"*, which exists precisely so that the
@@ -119,8 +119,8 @@ then the slate is barely a recommendation.
 
 It ships implemented, priced and off. The honest summary is that the filter
 bubble here is mostly a *data* property — ownership really is concentrated —
-and that the lever which genuinely widens exposure is the targeted quota in
-section 1, not generic diversification.
+and that generic diversification did not widen the catalogue at a tolerable cost.
+The targeted quota in section 1 widens exposure to cleaner vehicles specifically.
 
 ---
 
@@ -149,9 +149,21 @@ sensitive one — captures most of what the income question buys. And both are
 dwarfed by the value of a single owned vehicle: the warm model scores about
 2.5 times the best cold-start figure.
 
-So the conclusion is not a trade-off at all: **ask for a car, not a salary.**
-The least intrusive question is also the most useful one, which is a
-convenient accident, and the system is built around it.
+**The list the prototype actually serves was measured too, and it loses to
+asking nothing.** Its cold-start path is the weighted blend with item-item CF and
+ALS silent, which leaves popularity mixed with the segment centroid. On the same
+20,000 households:
+
+| Cold-start list | Asks for | HitRate@10 | NDCG@10 | Coverage@10 |
+| --- | --- | --- | --- | --- |
+| Prototype: popularity + segment centroid | income, area | 0.2034 | 0.1079 | 3.6% |
+| Plain popularity | nothing | **0.2318** | **0.1217** | 1.7% |
+
+The income and area questions buy a list that varies a little by segment, at the
+price of accuracy. On this evidence they have not earned their place: the better
+design is to serve popularity to a household with no history and ask for neither.
+**The prototype has not yet been changed to do this.** Either way, one owned
+vehicle is worth more than both questions: **ask for a car, not a salary.**
 
 Two further properties are inherited from the data and worth recording:
 
@@ -166,12 +178,12 @@ Two further properties are inherited from the data and worth recording:
 
 ## 4. Cold start, and the fairness trap inside it
 
-Cold start is **usable but not neutral**, and the two halves of that sentence
-matter equally.
+Cold start is **weak, and it is not neutral**, and the two halves of that
+sentence matter equally.
 
-Usable: a household that has disclosed only an income bracket and an
-urban/rural flag reaches roughly **40% of the warm model's NDCG@10** (0.0557
-against 0.1370) — enough to be worth serving rather than refusing.
+Weak: the prototype's cold-start list reaches about **80% of the warm model's
+HitRate@10** (0.2034 against 0.2552) and falls below plain popularity (0.2318).
+The segment centroid on its own reaches only 41% of the warm model's NDCG@10.
 
 Not neutral: **it works precisely because income and geography predict
 ownership**, which is the same mechanism that produces the clean-fuel gradient
@@ -184,8 +196,8 @@ Three responses, all of them partial:
 
 1. The interface **labels the cold-start path as the weaker option it is**
    rather than presenting the list as equivalent to a warm recommendation.
-2. The clean-fuel quota applies to cold-start slates too, so the one case with
-   the strongest segment effect does not also get the narrowest fuel mix.
+2. The clean-fuel quota, when switched on, applies to cold-start slates too, so
+   the case with the strongest segment effect need not get the narrowest fuel mix.
 3. The interface's first action is to ask for a vehicle, because one vehicle
    moves the household off this path entirely.
 
@@ -197,7 +209,7 @@ means its weakness is documented, not that it is fair.
 
 ## 5. Explainability
 
-The chosen model's one real loss against plain item-item CF was
+A real loss of the chosen model against plain item-item CF was
 explainability: a blend can say which *component* liked an item, which is not
 a reason a person can check. Week 5 closed that gap **without changing the
 model**, and the distinction matters — nothing in notebook 06's results moved.
@@ -257,10 +269,10 @@ in a report:
 
 | Issue | Measured? | Status |
 | --- | --- | --- |
-| Harmful recommendation (clean fuel) | Yes — 0.35% of slots vs 19% of catalogue | Mitigated by a 1-slot quota, cost −1.5% NDCG@10, on by default |
-| Fairness across income | Yes — 2.0× gradient top vs bottom bracket | Quota flattens it to ~20% for every bracket |
+| Harmful recommendation (clean fuel) | Yes — 0.35% of slots vs 19% of catalogue | 1-slot quota recommended, cost −1.5% NDCG@10; off by default in the prototype |
+| Fairness across income | Yes — 2.0× gradient top vs bottom bracket | A quota gives every bracket the same share (20% with two slots) |
 | Popularity bias / filter bubble | Yes — 96% of slots from the top 50 items | Coverage 1.8% → 34% by selection rule; diversity re-rank priced and rejected as default |
-| Privacy | Yes — income worth +2.3% NDCG@10 over geography alone | Income asked only in the cold-start case; nothing persisted |
-| Cold start | Yes — 40% of warm NDCG@10 | Served, labelled as weaker, quota applied |
+| Privacy | Yes — income worth +2.3% NDCG@10 over geography alone; both questions lose to popularity | Asked only in the cold-start case, nothing persisted; recommended to drop them |
+| Cold start | Yes — below popularity alone (0.203 vs 0.232 HitRate@10) | **Open**: labelled as weaker; serving popularity is the recommended fix |
 | Explainability | n/a — exact decomposition | Closed in week 5 without changing the model |
 | Manipulation | No — argued from the data flow | No user content or paid placement in the ranking |

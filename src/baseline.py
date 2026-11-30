@@ -132,9 +132,9 @@ class PopularityScorer(ScoreRecommender):
     baseline's own results in week 2.
 
     Including popularity *inside* a hybrid is not a way of smuggling the
-    baseline back in. Week 3 measured exactly where the personalised models
-    fail - households with one vehicle in training - and for those a
-    popularity prior is the best available evidence. The blend weights are
+    baseline back in. A household with one vehicle in training gives a
+    personalised model very little to work with, and there a popularity
+    prior is useful evidence. The blend weights are
     chosen on validation, so if the prior is not pulling its weight it is
     free to be given none.
     """

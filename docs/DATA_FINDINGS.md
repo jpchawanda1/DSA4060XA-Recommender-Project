@@ -282,8 +282,9 @@ similarities are no longer comparable across the catalogue. Content: owner revie
 about *ownership experience* — reliability, dealers, mileage — which barely separates a
 minivan from a sports car, while the structured blocks already carry the distinctions that do.
 
-The text is kept for explanations only ("owners of this model talk about …"), which is what it
-is actually good for and what week 5's prototype uses.
+The text is therefore left out of the model. It could support explanations ("owners of this model
+talk about …"), but the week 5 prototype does not use it: its reasons come from the four model
+components.
 
 ---
 

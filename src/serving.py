@@ -34,7 +34,7 @@ Two things the prototype needs that the offline models do not provide are also
 here, and both are deliberate week 5 refinements rather than retuning:
 
 * **per-item explanations that name a vehicle.** Notebook 06 section 9 records
-  the weighted hybrid's one real weakness against plain item-item CF - it can
+  a real weakness of the weighted hybrid against plain item-item CF - it can
   say which component liked an item but not which of your cars is responsible.
   `explain` fixes that by decomposing the blend into component shares and then
   asking the dominant component for its own evidence, so the headline
@@ -633,7 +633,7 @@ def verify_against_models(advisor: "VehicleAdvisor", interactions: pd.DataFrame,
 # The two interventions, as functions over one household's score vector
 # --------------------------------------------------------------------------
 # These are module-level and take plain arrays on purpose. The prototype
-# calls them for one visitor; notebook 07 calls them for 72,725 test
+# calls them for one visitor; notebook 07 calls them for 20,000 sampled test
 # households to price what they cost. If they lived only on the advisor, the
 # measured cost and the served behaviour would be two implementations of the
 # same intention, and the report would be quoting a number about code the

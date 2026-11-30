@@ -75,8 +75,28 @@ python app/demo.py --catalogue 30                      # list valid vehicle ids
 ```
 
 `app/demo.py` needs nothing beyond the project's own requirements, so it works where Streamlit
-cannot be installed. Both front ends call the same `src/serving.py`, so neither can drift from
-the evaluated model.
+cannot be installed.
+
+There is also an HTTP API, for testing the recommender or calling it from another program:
+
+```bash
+python app/api.py                                      # http://127.0.0.1:8000
+
+curl -s localhost:8000/health
+curl -s 'localhost:8000/catalogue?q=prius&limit=5'
+curl -s -X POST localhost:8000/recommend -H 'Content-Type: application/json' \
+  -d '{"owned": ["Toyota Camry [Gas]", "Honda CR-V [Gas]"], "n": 10, "clean_fuel_slots": 1}'
+```
+
+It is standard library only — no Flask, no FastAPI, nothing added to `requirements.txt`. The
+model is fitted once in a background thread, so the socket binds immediately, `/health` reports
+`loading` for about 35 seconds and then `ready`, and `/recommend` answers 503 with a retry hint
+until it is. A request then costs about 15 ms. Each response carries the ranked slate with a
+reason per row, the exact four-way score decomposition, every component's evidence, and the
+slate's own properties.
+
+All three front ends call the same `src/serving.py`, so none of them can drift from the
+evaluated model.
 
 [`project-report.pdf`](project-report.pdf) and [`docs/PRESENTATION.pdf`](docs/PRESENTATION.pdf)
 are generated from the measured results in `data/cleaned/` rather than written by hand, so no
@@ -137,7 +157,8 @@ vehicle-recommender-systems/
 │   └── viz.py            # one chart style for the whole report
 ├── app/
 │   ├── app.py            # week 5 — Streamlit prototype
-│   └── demo.py           # week 5 — the same prototype on the command line
+│   ├── demo.py           # week 5 — the same prototype on the command line
+│   └── api.py            # week 5 — HTTP API (standard library only)
 ├── images/              # figures used by the report
 ├── docs/
 │   ├── DATA_FINDINGS.md

@@ -50,7 +50,8 @@ from src import config as C                      # noqa: E402
 from src.serving import (COMPONENT_LABELS, COMPONENT_ORDER,  # noqa: E402
                          Household, VehicleAdvisor)
 
-st.set_page_config(page_title="Vehicle Advisor", page_icon="\U0001F697",
+# No page_icon: the tab keeps Streamlit's own favicon.
+st.set_page_config(page_title="Vehicle Advisor",
                    layout="centered", initial_sidebar_state="auto")
 
 REPO_URL = "https://github.com/jpchawanda1/DSA4060XA-Recommender-Project"

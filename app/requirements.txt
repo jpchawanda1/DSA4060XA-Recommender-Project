@@ -1,0 +1,12 @@
+# What the hosted Streamlit app needs. Streamlit Community Cloud reads this file
+# in preference to the repository's root requirements.txt, which lists the whole
+# notebook stack (JupyterLab, plotting, PDF tools) that the app does not use.
+#
+# numpy/pandas/scipy are pinned to the versions the saved model was written
+# with (model/advisor.pkl.xz): a pickle holds array layouts, and pandas in
+# particular has changed its internals between releases.
+streamlit>=1.50        # the app uses width="stretch"; see the root requirements.txt
+numpy==2.0.2
+pandas==2.3.3
+scipy==1.13.1
+pyarrow==21.0.0

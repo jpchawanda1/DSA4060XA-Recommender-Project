@@ -100,6 +100,13 @@ until it is. A request then costs about 15 ms. Each response carries the ranked 
 reason per row, the exact four-way score decomposition, every component's evidence, and the
 slate's own properties.
 
+To run it online rather than locally, the model is saved ahead of time in
+[`model/advisor.pkl.xz`](model/advisor.pkl.xz) (11 MB), so a hosted copy loads in about a second
+instead of fitting for 35–95 seconds and 1.7 GB of memory. The Streamlit app can be hosted free on
+Streamlit Community Cloud straight from this repository, and the [`Dockerfile`](Dockerfile)
+packages the HTTP API. [`docs/DEPLOY.md`](docs/DEPLOY.md) covers what was verified and how to
+deploy each.
+
 All three front ends call the same `src/serving.py`, so none of them can drift from the
 evaluated model.
 

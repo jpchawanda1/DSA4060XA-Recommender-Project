@@ -1,0 +1,8 @@
+setting,HitRate@10,NDCG@10,Coverage@10,Diversity@10,clean fuel share of slots,top-50 share of slots,mean makes per slate,mean body types per slate,NDCG change,hit rate change
+weighted hybrid (as evaluated),0.25525,0.137,0.27564,0.45739,0.00353,0.9571,4.87,3.15,0.0,0.0
++ 1 clean-fuel slot,0.2482,0.13496,0.27179,0.47598,0.10007,0.9493,4.65,3.07,-1.5,-2.8
++ 2 clean-fuel slots,0.23165,0.13007,0.28974,0.48988,0.2,0.8765,4.55,2.98,-5.1,-9.2
++ 3 clean-fuel slots,0.2108,0.12362,0.27692,0.49709,0.3,0.7868,4.48,2.85,-9.8,-17.4
++ diversity lambda 0.2,0.24855,0.13458,0.24872,0.49574,0.00323,0.9744,6.29,3.56,-1.8,-2.6
++ diversity lambda 0.4,0.21405,0.12238,0.32051,0.56999,0.06738,0.8473,7.99,3.91,-10.7,-16.1
++ 2 slots and lambda 0.2,0.22905,0.12925,0.27692,0.51666,0.2,0.873,5.28,3.25,-5.7,-10.3

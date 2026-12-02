@@ -1,0 +1,7 @@
+# What the hosted API needs, and nothing else: no Jupyter, Streamlit, plotting or
+# PDF libraries. These are the exact versions the reported results were produced
+# with (see requirements.txt for the wider, looser range used for the notebooks).
+numpy==2.0.2
+pandas==2.3.3
+scipy==1.13.1
+pyarrow==21.0.0

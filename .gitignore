@@ -6,6 +6,10 @@ data/raw/*
 data/cleaned/*
 !data/raw/.gitkeep
 !data/cleaned/.gitkeep
+# The one cleaned file the hosted app reads: the measured cost of the two
+# interventions (793 bytes). Without it the app silently drops its "What this
+# costs" table.
+!data/cleaned/week5_intervention_cost.csv
 
 # Python
 __pycache__/

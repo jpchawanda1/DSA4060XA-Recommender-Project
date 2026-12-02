@@ -52,7 +52,10 @@ Neither changes any model's parameters, and neither is switched on by default.
 from __future__ import annotations
 
 import json
+import lzma
+import pickle
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Iterable, Sequence
 
 import numpy as np
@@ -217,6 +220,46 @@ class VehicleAdvisor:
         return cls(catalogue, features, F, names, blocks, models,
                    cfg["hybrid"]["weights"], cfg["hybrid"]["normalisation"],
                    segment, fitted_on=split)
+
+    # ----------------------------------------------------------- persistence
+
+    def save(self, path) -> int:
+        """
+        Write the fitted advisor to `path` (xz-compressed pickle); returns bytes.
+
+        Why this exists: fitting takes 35-95 s and peaks near 1.7 GB of memory,
+        almost all of it in the ALS solve. A hosted copy cannot rely on either,
+        so it loads a model fitted ahead of time - the same object `build`
+        returns, not a re-implementation of it. Loading takes about a second
+        and ~400 MB. The file is 11 MB compressed (87 MB raw), small enough to
+        keep in git.
+
+        Written to a temporary name and renamed, so an interrupted save never
+        leaves half a model where a server would find it.
+        """
+        path = Path(path)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_name(path.name + ".tmp")
+        with lzma.open(tmp, "wb", preset=9) as fh:
+            pickle.dump(self, fh, protocol=pickle.HIGHEST_PROTOCOL)
+        tmp.replace(path)
+        return path.stat().st_size
+
+    @classmethod
+    def load(cls, path) -> "VehicleAdvisor":
+        """
+        Read an advisor written by `save`.
+
+        A pickle can execute code when it is loaded, so only load a file this
+        project wrote itself. It also records the library versions' array
+        layouts, so use the versions pinned in `requirements-api.txt` /
+        `app/requirements.txt`; `build` is the fallback when they differ.
+        """
+        with lzma.open(Path(path), "rb") as fh:
+            advisor = pickle.load(fh)
+        if not isinstance(advisor, cls):
+            raise TypeError(f"{path} does not contain a {cls.__name__}")
+        return advisor
 
     # ------------------------------------------------------------- catalogue
 

@@ -48,15 +48,28 @@ st.set_page_config(page_title="Vehicle Advisor", page_icon="car", layout="wide")
 COST_NOTE_PATH = C.DATA_CLEANED / "week5_intervention_cost.csv"
 
 
-@st.cache_resource(show_spinner="Fitting the recommender on 220,185 ownership records...")
+# The model fitted ahead of time (see docs/DEPLOY.md). It is what a hosted copy
+# runs, because the cleaned data is not in the repository.
+SAVED_MODEL = ROOT / "model" / "advisor.pkl.xz"
+
+
+@st.cache_resource(show_spinner="Loading the recommender...")
 def load_advisor() -> VehicleAdvisor:
     """
-    Fit once per server process.
+    Get the advisor once per server process.
 
-    Fitting is about 35 seconds, almost all of it ALS. Scoring a household
-    afterwards is roughly 10 milliseconds, so the cache is the difference
-    between an interactive prototype and an unusable one.
+    With the cleaned data present - a checkout that has run the notebooks - it
+    is fitted from that data, exactly as before: about 35 seconds, almost all
+    of it ALS, and a 1.7 GB memory peak. Without it - a hosted copy, whose
+    repository holds no data - it loads the saved model, which takes about a
+    second and ~400 MB. Preferring the data when it exists means a re-run
+    notebook can never be shadowed by a stale saved model.
+
+    Scoring a household afterwards is roughly 10 milliseconds, so the cache is
+    the difference between an interactive prototype and an unusable one.
     """
+    if not C.CLEAN_INTERACTIONS.exists() and SAVED_MODEL.is_file():
+        return VehicleAdvisor.load(SAVED_MODEL)
     return VehicleAdvisor.build(split="all")
 
 

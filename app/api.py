@@ -4,6 +4,12 @@ A small HTTP API over the recommender, for testing and for other programs.
     python app/api.py                      # http://127.0.0.1:8000
     python app/api.py --port 9000 --split train
 
+To host it online, build the Dockerfile at the repository root; see
+`docs/DEPLOY.md`. Hosting platforms say which port to use through the PORT
+environment variable and expect the server on 0.0.0.0, so `--port` defaults to
+$PORT and `--host` to $HOST when those are set. Nothing changes when they are
+not.
+
 Endpoints:
 
     GET  /                 what this serves, as JSON
@@ -15,9 +21,11 @@ Endpoints:
 Why the standard library rather than Flask or FastAPI: this adds no dependency
 to a project whose requirements are already the thing a marker has to install,
 and `http.server` is entirely adequate for one read-only endpoint that does a
-few hundred microseconds of linear algebra per call. It is a local testing
-server, not a production one - single process, no auth, no rate limiting, and
-bound to localhost unless told otherwise.
+few hundred microseconds of linear algebra per call. It is a testing server,
+not a production one - single process, no auth, no rate limiting, and bound to
+localhost unless told otherwise. That is acceptable when hosted for a demo
+because it is read-only, stores nothing (a basket is scored and discarded),
+and serves public data; the hosting platform supplies TLS and caps concurrency.
 
 **The model is fitted once, in a background thread.** Fitting takes about 35
 seconds, almost all of it ALS; scoring a household afterwards takes about 10
@@ -35,6 +43,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import pathlib
 import sys
 import threading
@@ -78,16 +87,33 @@ STATE = {
 # Loading
 # --------------------------------------------------------------------------
 
-def load_model(split: str) -> None:
-    """Fit in the background so the socket can bind immediately."""
+def load_model(split: str, model_path: str | None = None) -> None:
+    """
+    Get a ready advisor in the background so the socket can bind immediately.
+
+    With a saved model (`--model`, written by `--save-model`) this is a
+    sub-second unpickle. Without one it fits from the cleaned data, which takes
+    about 35 seconds on a laptop and peaks near 1.7 GB of memory - the reason a
+    hosted deployment saves the model at build time instead.
+    """
     try:
         t0 = time.time()
-        advisor = VehicleAdvisor.build(split=split)
+        if model_path and pathlib.Path(model_path).is_file():
+            # Only ever point this at a file this project wrote itself - here,
+            # the Docker build step. See VehicleAdvisor.load.
+            advisor = VehicleAdvisor.load(model_path)
+            STATE["split"] = advisor.fitted_on
+            how = f"loaded from {model_path}, fitted on {advisor.fitted_on}"
+        else:
+            if model_path:
+                print(f"  no saved model at {model_path}; fitting instead", flush=True)
+            advisor = VehicleAdvisor.build(split=split)
+            how = f"fitted on {split}"
         STATE["advisor"] = advisor
         STATE["ready_at"] = time.time()
         STATE["status"] = "ready"
-        print(f"  model ready in {time.time() - t0:.0f}s "
-              f"({len(advisor.item_ids)} items, fitted on {split})", flush=True)
+        print(f"  model ready in {time.time() - t0:.1f}s "
+              f"({len(advisor.item_ids)} items, {how})", flush=True)
     except Exception as exc:                       # pragma: no cover - startup
         STATE["status"] = "error"
         STATE["error"] = f"{type(exc).__name__}: {exc}"
@@ -274,6 +300,10 @@ def catalogue_payload(advisor: VehicleAdvisor, query: dict) -> dict:
 class Handler(BaseHTTPRequestHandler):
     server_version = "VehicleRecommender/1.0"
     protocol_version = "HTTP/1.1"
+    # HTTP/1.1 keeps connections open, and the default is to wait for the next
+    # request forever. Harmless on localhost; on the internet it lets idle
+    # clients pin one thread each indefinitely.
+    timeout = 30
 
     # ------------------------------------------------------------- plumbing
 
@@ -395,22 +425,40 @@ class Handler(BaseHTTPRequestHandler):
 
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(description="HTTP API for the vehicle recommender.")
-    p.add_argument("--host", default="127.0.0.1",
-                   help="default 127.0.0.1; use 0.0.0.0 to expose on the network")
-    p.add_argument("--port", type=int, default=8000)
+    p.add_argument("--host", default=os.environ.get("HOST", "127.0.0.1"),
+                   help="default 127.0.0.1 (or $HOST); use 0.0.0.0 to expose on the network")
+    p.add_argument("--port", type=int, default=int(os.environ.get("PORT", 8000)),
+                   help="default 8000 (or $PORT, which hosting platforms set)")
     p.add_argument("--split", default="all", choices=["all", "train"],
                    help="fit on every interaction (default) or on the training split")
     p.add_argument("--cors", action="store_true",
                    help="send Access-Control-Allow-Origin: * (off by default)")
+    p.add_argument("--model", default=os.environ.get("MODEL_PATH"),
+                   help="load a model written by --save-model instead of fitting "
+                        "at startup (default $MODEL_PATH; falls back to fitting "
+                        "if the file is absent)")
+    p.add_argument("--save-model", metavar="PATH",
+                   help="fit the model, write it to PATH, and exit without "
+                        "serving - what the Dockerfile runs at build time")
     args = p.parse_args(argv)
 
+    if args.save_model:
+        t0 = time.time()
+        advisor = VehicleAdvisor.build(split=args.split)
+        size = advisor.save(args.save_model)
+        print(f"saved {args.save_model} ({size / 2**20:.0f} MiB, "
+              f"{len(advisor.item_ids)} items, fitted on {args.split}, "
+              f"{time.time() - t0:.0f}s)")
+        return 0
+
     STATE["split"] = args.split
-    threading.Thread(target=load_model, args=(args.split,), daemon=True).start()
+    threading.Thread(target=load_model, args=(args.split, args.model),
+                     daemon=True).start()
 
     server = ThreadingHTTPServer((args.host, args.port), Handler)
     server.cors = args.cors
     print(f"vehicle recommender API on http://{args.host}:{args.port}")
-    print("  fitting the model in the background; /health reports when ready")
+    print("  preparing the model in the background; /health reports when ready")
     try:
         server.serve_forever()
     except KeyboardInterrupt:

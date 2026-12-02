@@ -279,7 +279,12 @@ class ALSRecommender(_FactorModel):
         YtY = (Y.T @ Y).astype(np.float32)
         eye = np.eye(f, dtype=np.float32) * np.float32(self.regularisation)
         base = YtY + eye
-        outer = np.einsum("if,ig->ifg", Y, Y).reshape(Y.shape[0], f * f).astype(np.float32)
+        # `copy=False`: Y is float32, so einsum already returns float32 and the
+        # cast is a no-op on the values. Without it, the item-side solve (where
+        # Y is the 120k user factors) held this 1.1 GB array twice, which made
+        # the fit peak near 2.8 GB instead of ~1.7 GB. Same numbers either way.
+        outer = (np.einsum("if,ig->ifg", Y, Y).reshape(Y.shape[0], f * f)
+                 .astype(np.float32, copy=False))
 
         out = np.empty((n_rows, f), dtype=np.float32)
         alpha = np.float32(self.alpha)

@@ -42,8 +42,18 @@ Checked on 2 December 2026, on a laptop with Docker Desktop:
 | API error handling | 404, 400 (bad JSON, unknown vehicle, out-of-range `n`), 413 (oversized body) all as designed |
 | API container runs unprivileged | user `app`, not root |
 
-**Not checked:** an actual deployment to Streamlit Community Cloud or any other provider. That needs
-a login that has to be yours.
+Checked on the live deployment, <https://dsa4060-recommender-670444-justice.streamlit.app/>, in
+headless Chromium after pushing, on 2 December 2026:
+
+| Check | Result |
+| --- | --- |
+| Page loads | rendered in 8 s with the app already awake; no Streamlit exception on screen |
+| Recommendations | Camry + CR-V gives Honda Accord, Honda Civic/CRX and Toyota Corolla, the same ranking as the local model and the API |
+| Clean-fuel slider set to 1 | the list contains 1 hybrid or electric vehicle, and the "What this costs" panel appears with the measured table, so the committed cost CSV is deployed |
+| Both controls off | the "What this costs" panel is absent, as designed |
+
+**Not checked:** the time taken to wake from sleep, the no-vehicles (cold-start) path on the live
+app, and any deployment of the HTTP API, which has only been run in Docker locally.
 
 ## Deploying the Streamlit app
 

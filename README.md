@@ -2,6 +2,11 @@
 
 **DSA 4060XA — Recommender Systems · Individual Project · Option 37: Vehicle Recommender (Cars)**
 
+> [!IMPORTANT]
+> ### Live prototype: **[dsa4060-recommender-670444-justice.streamlit.app](https://dsa4060-recommender-670444-justice.streamlit.app/)**
+> Pick the vehicles a household owns and get a ranked list with the reason for each. If the app has
+> been idle it may take a few seconds to wake.
+
 A recommender that suggests vehicles to a household from what it already owns and its budget,
 body-type, fuel and usage profile — built on **real household vehicle-ownership data**, not
 synthetic users.
@@ -105,7 +110,7 @@ To run it online rather than locally, the model is saved ahead of time in
 instead of fitting for 35–95 seconds and 1.7 GB of memory. The Streamlit app can be hosted free on
 Streamlit Community Cloud straight from this repository, and the [`Dockerfile`](Dockerfile)
 packages the HTTP API. [`docs/DEPLOY.md`](docs/DEPLOY.md) covers what was verified and how to
-deploy each.
+deploy each. The live copy is linked at the top of this page.
 
 All three front ends call the same `src/serving.py`, so none of them can drift from the
 evaluated model.

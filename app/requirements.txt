@@ -5,7 +5,10 @@
 # numpy/pandas/scipy are pinned to the versions the saved model was written
 # with (model/advisor.pkl.xz): a pickle holds array layouts, and pandas in
 # particular has changed its internals between releases.
-streamlit>=1.50        # the app uses width="stretch"; see the root requirements.txt
+streamlit==1.68.0      # the version the interface was tested on. The theme in
+                       # .streamlit/config.toml needs a release that supports
+                       # [theme.light]/[theme.dark]; the root requirements.txt
+                       # allows >=1.50 for local use.
 numpy==2.0.2
 pandas==2.3.3
 scipy==1.13.1

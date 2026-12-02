@@ -1,0 +1,25 @@
+# Theme for the Streamlit app (app/app.py). Streamlit Community Cloud reads this
+# file from the repository root.
+#
+# Light and dark are configured separately, with only the accent set, so the
+# app follows each visitor's own system setting. A plain `[theme]` section does
+# NOT do that: it pins the app to light mode whatever the visitor prefers
+# (tested on Streamlit 1.50 and 1.68).
+#
+# These sections need a recent Streamlit. app/requirements.txt pins 1.68.0,
+# which is what was tested and what the hosted copy runs. On 1.50, which
+# requirements.txt still allows for local use, Streamlit prints a warning that
+# the two sections are "not a valid config option", ignores them, and uses its
+# default red accent; everything else works.
+#
+# #6a4ce2 keeps 5.6:1 contrast under white text and about 3.4:1 against the dark
+# page, and is not one of the four colours the score bars use, so a control is
+# never mistaken for data.
+[theme.light]
+primaryColor = "#6a4ce2"
+
+[theme.dark]
+primaryColor = "#6a4ce2"
+
+[browser]
+gatherUsageStats = false
